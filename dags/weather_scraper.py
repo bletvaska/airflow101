@@ -17,9 +17,8 @@ from airflow.sdk import (
 )
 from airflow.sdk.exceptions import AirflowFailException
 from botocore.exceptions import ClientError
-from pendulum import datetime, from_timestamp
-
 from constants import BUCKET_NAME, DATASET_FILENAME, RUSTFS_CONN_ID, WEATHER_API_CONN_ID
+from pendulum import datetime, from_timestamp
 
 logger = logging.getLogger(__name__)
 

@@ -6,3 +6,8 @@ logs/
 simple_auth_manager_passwords.json.generated
 *.db
 *.cfg
+
+airflow.db*
+notebooks/datasets/
+notebooks/figs/
+notebooks/.ipynb_checkpoints/

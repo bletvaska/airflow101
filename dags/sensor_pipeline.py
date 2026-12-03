@@ -1,7 +1,9 @@
+from io import BytesIO
+
 import pandas as pd
 import pendulum
 from airflow.sdk import dag, task
-from constants import SENSORS_BUCKET
+from constants import BUCKET_NAME, SENSORS_BUCKET
 from helpers import get_storage
 
 
@@ -15,16 +17,28 @@ def extract_data():
 
     # create S3 connection hook
     storage = get_storage()
-    bucket = storage.Bucket(SENSORS_BUCKET)
+    sensors = storage.Bucket(SENSORS_BUCKET)
 
     # read all csv batches and append them to list of all bathes
     batches = []
-    for obj in bucket.objects.filter(Prefix=prefix):
+    for obj in sensors.objects.filter(Prefix=prefix):
         body = obj.get()['Body']
         df = pd.read_csv(body)
         batches.append(df)
 
-    print(batches)
+    # merging/contatenation of all batches to one dataframe
+    df = pd.concat(batches)
+
+    # upload concatenated batch file
+    key = f'staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz'
+    bucket = storage.Bucket(BUCKET_NAME)
+
+    # upload dataset to storage
+    buffer = BytesIO()
+    df.to_csv(buffer, index=False, compression='gzip', date_format='%Y-%m-%dT%H:%M:%SZ')
+    bucket.put_object(Key=key, Body=buffer.getvalue())
+
+    # print(df)
 
     # DRY (nie try)
 

@@ -44,6 +44,14 @@ def extract_data() -> str:
 @task(task_display_name="Clean Data")
 def clean_data(key: str):
     # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
+    storage = get_storage()
+    bucket = storage.Bucket(MY_BUCKET)
+    obj = bucket.Object(key)
+
+    body = obj.get()["Body"].read()
+    df = pd.read_csv(BytesIO(body), compression='gzip')
+
+    print(df)
 
     # vycistite ho
     

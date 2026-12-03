@@ -92,15 +92,28 @@ def clean_data(key: str):
 def publish_data(key: str):
     # get ready
     storage = get_storage()
-    bucket = storage.Bucket(MY_BUCKET)
+    # bucket = storage.Bucket(MY_BUCKET)
 
     # download parque file
-    obj = bucket.Object(key)
-    body = obj.get()["Body"].read()
-    df = pd.read_parquet(BytesIO(body))
+    # obj = bucket.Object(key)
+    # body = obj.get()["Body"].read()
+    # df = pd.read_parquet(BytesIO(body))
 
-    print(df.info())
+    # prepare target key (destination)
+    now = pendulum.now("UTC").subtract(hours=1)
+    target_key = f'clean/{now:%Y-%m-%d}/{now:%H}.parquet'
 
+    # upload
+    # buffer = BytesIO()
+    # df.to_parquet(buffer, index=False)
+    # bucket.put_object(Key=target_key, Body=buffer.getvalue())
+
+    # upload object to MY_BUCKET/clean/YYYY-MM-DD/HH.parquet
+    copy_source = { 
+        'Bucket': MY_BUCKET,
+        'Key': key
+    }
+    storage.meta.client.copy(copy_source, MY_BUCKET, target_key)
 
 @dag(
     "sensor_pipeline",

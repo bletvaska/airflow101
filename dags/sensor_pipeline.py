@@ -10,16 +10,17 @@ def extract_data():
     Merges all batches from previous hour into one file in my bucket
     """
     now = pendulum.now("UTC").subtract(hours=1)
-    prefix = f"/raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
+    prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
 
     # create S3 connection hook
     storage = get_storage()
-
     bucket = storage.Bucket(SENSORS_BUCKET)
+
+    for obj in bucket.objects.filter(Prefix=prefix):
+        print(obj)
 
     # DRY (nie try)
 
-    print(prefix)
 
 
 @task(task_display_name="Clean Data")

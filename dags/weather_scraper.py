@@ -4,7 +4,6 @@ from http import HTTPStatus
 from pathlib import Path
 from tempfile import mkstemp
 
-import boto3
 import httpx
 from airflow.sdk import (
     BaseHook,
@@ -17,7 +16,8 @@ from airflow.sdk import (
 )
 from airflow.sdk.exceptions import AirflowFailException
 from botocore.exceptions import ClientError
-from constants import BUCKET_NAME, DATASET_FILENAME, RUSTFS_CONN_ID, WEATHER_API_CONN_ID
+from constants import BUCKET_NAME, WEATHER_API_CONN_ID
+from helpers import get_storage
 from pendulum import datetime, from_timestamp
 
 logger = logging.getLogger(__name__)
@@ -87,13 +87,7 @@ def publish_data(data: dict):
 
     try:
         # upload dataset to s3/bucket
-        conn = BaseHook.get_connection(RUSTFS_CONN_ID)
-        storage = boto3.resource(
-            "s3",
-            endpoint_url=f"{conn.schema}://{conn.host}:{conn.port}",
-            aws_access_key_id=conn.login,
-            aws_secret_access_key=conn.password,
-        )
+        storage = get_storage()
         bucket = storage.Bucket(BUCKET_NAME)
 
         # download

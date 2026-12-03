@@ -1,10 +1,25 @@
+import pendulum
 from airflow.sdk import dag, task
-from pendulum import datetime
+from constants import SENSORS_BUCKET
+from helpers import get_storage
 
 
 @task(task_display_name="Extract Data")
 def extract_data():
-    pass
+    """
+    Merges all batches from previous hour into one file in my bucket
+    """
+    now = pendulum.now("UTC").subtract(hours=1)
+    prefix = f"/raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
+
+    # create S3 connection hook
+    storage = get_storage()
+
+    bucket = storage.Bucket(SENSORS_BUCKET)
+
+    # DRY (nie try)
+
+    print(prefix)
 
 
 @task(task_display_name="Clean Data")
@@ -21,8 +36,8 @@ def publish_data():
     "sensor_pipeline",
     dag_display_name="Sensor Pipeline",
     description="Cleans sensor data every hour.",
-    schedule="0 * * * *",
-    start_date=datetime(2026, 12, 1),
+    schedule="@hourly",  # 0 * * * *
+    start_date=pendulum.datetime(2026, 12, 1),
     tags=["sensors", "monitoring", "training", "dt"],
     catchup=False,
     max_active_runs=1,

@@ -1,7 +1,7 @@
 WEATHER_API_CONN_ID = "openweathermap"
 DATASET_FILENAME = 'dataset.csv'
 
-# RUSTFS_CONN_ID = "rustfs"
+# connection id for storage/s3
 RUSTFS_CONN_ID = "rustfs"
  
 # bucket with data from the sensors (read only)

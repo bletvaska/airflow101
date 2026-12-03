@@ -38,15 +38,21 @@ def extract_data() -> str:
     df.to_csv(buffer, index=False, compression="gzip", date_format="%Y-%m-%dT%H:%M:%SZ")
     bucket.put_object(Key=key, Body=buffer.getvalue())
 
-    # buffer = BytesIO()
-    # df.to_parquet(buffer, index=False)
-    # bucket.put_object(Key=key, Body=buffer.getvalue())
-
     return key
 
 
 @task(task_display_name="Clean Data")
 def clean_data(key: str):
+    # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
+
+    # vycistite ho
+    
+    # ulozit do parquet
+
+    # buffer = BytesIO()
+    # df.to_parquet(buffer, index=False)
+    # bucket.put_object(Key=key, Body=buffer.getvalue())
+
     return key
 
 

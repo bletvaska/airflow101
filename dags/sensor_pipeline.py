@@ -1,3 +1,4 @@
+import pandas as pd
 import pendulum
 from airflow.sdk import dag, task
 from constants import SENSORS_BUCKET
@@ -16,8 +17,14 @@ def extract_data():
     storage = get_storage()
     bucket = storage.Bucket(SENSORS_BUCKET)
 
+    # read all csv batches and append them to list of all bathes
+    batches = []
     for obj in bucket.objects.filter(Prefix=prefix):
-        print(obj)
+        body = obj.get()['Body']
+        df = pd.read_csv(body)
+        batches.append(df)
+
+    print(batches)
 
     # DRY (nie try)
 

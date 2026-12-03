@@ -8,7 +8,7 @@ from helpers import get_storage
 
 
 @task(task_display_name="Extract Data")
-def extract_data():
+def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
     """
@@ -42,14 +42,16 @@ def extract_data():
     # df.to_parquet(buffer, index=False)
     # bucket.put_object(Key=key, Body=buffer.getvalue())
 
+    return key
+
 
 @task(task_display_name="Clean Data")
-def clean_data():
-    pass
+def clean_data(key: str):
+    return key
 
 
 @task(task_display_name="Publish Data")
-def publish_data():
+def publish_data(key: str):
     pass
 
 
@@ -64,7 +66,9 @@ def publish_data():
     max_active_runs=1,
 )
 def main():
-    extract_data() >> clean_data() >> publish_data()
+    raw = extract_data()
+    clean = clean_data(raw)
+    publish_data(clean)
 
 
 if __name__ == "__main__":

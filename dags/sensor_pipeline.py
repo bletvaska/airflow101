@@ -90,7 +90,16 @@ def clean_data(key: str):
 
 @task(task_display_name="Publish Data")
 def publish_data(key: str):
-    pass
+    # get ready
+    storage = get_storage()
+    bucket = storage.Bucket(MY_BUCKET)
+
+    # download parque file
+    obj = bucket.Object(key)
+    body = obj.get()["Body"].read()
+    df = pd.read_parquet(BytesIO(body))
+
+    print(df.info())
 
 
 @dag(

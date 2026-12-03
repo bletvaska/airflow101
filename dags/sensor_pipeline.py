@@ -3,7 +3,7 @@ from io import BytesIO
 import pandas as pd
 import pendulum
 from airflow.sdk import dag, task
-from constants import BUCKET_NAME, SENSORS_BUCKET
+from constants import MY_BUCKET, SENSORS_BUCKET
 from helpers import get_storage
 
 
@@ -31,12 +31,16 @@ def extract_data():
 
     # upload concatenated batch file
     key = f"staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz"
-    bucket = storage.Bucket(BUCKET_NAME)
+    bucket = storage.Bucket(MY_BUCKET)
 
     # upload dataset to storage
     buffer = BytesIO()
     df.to_csv(buffer, index=False, compression="gzip", date_format="%Y-%m-%dT%H:%M:%SZ")
     bucket.put_object(Key=key, Body=buffer.getvalue())
+
+    # buffer = BytesIO()
+    # df.to_parquet(buffer, index=False)
+    # bucket.put_object(Key=key, Body=buffer.getvalue())
 
 
 @task(task_display_name="Clean Data")

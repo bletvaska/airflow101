@@ -8,4 +8,4 @@ RUSTFS_CONN_ID = "rustfs"
 SENSORS_BUCKET = "sensors"
  
 # your own bucket: u- and your surname without diacritics
-BUCKET_NAME = "u-mirek"
+MY_BUCKET = "u-mirek"

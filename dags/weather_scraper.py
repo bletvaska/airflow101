@@ -16,7 +16,7 @@ from airflow.sdk import (
 )
 from airflow.sdk.exceptions import AirflowFailException
 from botocore.exceptions import ClientError
-from constants import BUCKET_NAME, WEATHER_API_CONN_ID
+from constants import MY_BUCKET, WEATHER_API_CONN_ID
 from helpers import get_storage
 from pendulum import datetime, from_timestamp
 
@@ -88,7 +88,7 @@ def publish_data(data: dict):
     try:
         # upload dataset to s3/bucket
         storage = get_storage()
-        bucket = storage.Bucket(BUCKET_NAME)
+        bucket = storage.Bucket(MY_BUCKET)
 
         # download
         temp_path = Path(mkstemp()[1])

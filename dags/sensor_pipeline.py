@@ -79,16 +79,11 @@ def clean_data(key: str):
     df['event_time'] = pd.to_datetime(df["event_time"], format='mixed', errors='coerce')
     df['ingested_at'] = pd.to_datetime(df["ingested_at"], format='mixed', errors='coerce')
 
-    print(df)
-
-    print(df.info())
-
-    
     # ulozit do parquet
-
-    # buffer = BytesIO()
-    # df.to_parquet(buffer, index=False)
-    # bucket.put_object(Key=key, Body=buffer.getvalue())
+    key = key.replace("raw.csv.gz", "clean.parquet" )
+    buffer = BytesIO()
+    df.to_parquet(buffer, index=False)
+    bucket.put_object(Key=key, Body=buffer.getvalue())
 
     return key
 

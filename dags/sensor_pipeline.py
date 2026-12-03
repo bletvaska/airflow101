@@ -22,7 +22,7 @@ def extract_data():
     # read all csv batches and append them to list of all bathes
     batches = []
     for obj in sensors.objects.filter(Prefix=prefix):
-        body = obj.get()['Body']
+        body = obj.get()["Body"]
         df = pd.read_csv(body)
         batches.append(df)
 
@@ -30,18 +30,13 @@ def extract_data():
     df = pd.concat(batches)
 
     # upload concatenated batch file
-    key = f'staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz'
+    key = f"staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz"
     bucket = storage.Bucket(BUCKET_NAME)
 
     # upload dataset to storage
     buffer = BytesIO()
-    df.to_csv(buffer, index=False, compression='gzip', date_format='%Y-%m-%dT%H:%M:%SZ')
+    df.to_csv(buffer, index=False, compression="gzip", date_format="%Y-%m-%dT%H:%M:%SZ")
     bucket.put_object(Key=key, Body=buffer.getvalue())
-
-    # print(df)
-
-    # DRY (nie try)
-
 
 
 @task(task_display_name="Clean Data")

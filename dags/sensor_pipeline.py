@@ -43,17 +43,46 @@ def extract_data() -> str:
 
 @task(task_display_name="Clean Data")
 def clean_data(key: str):
-    # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
+    """
+    Cleans the data the same way as in the notebook sensor.data.ipynb
+    """
+    # get ready
     storage = get_storage()
     bucket = storage.Bucket(MY_BUCKET)
-    obj = bucket.Object(key)
 
-    body = obj.get()["Body"].read()
-    df = pd.read_csv(BytesIO(body), compression='gzip')
+    # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
+    obj = bucket.Object(key)
+    body = obj.get()["Body"]
+    df = pd.read_csv(body, compression='gzip')
+
+    # vycistite ho
+    # drop lines with missing values
+    df = df.dropna(subset=['ingested_at', 'event_time', 'moteid', 'temperature'])
+
+    # drop entries with moteid out of range <1, 54>
+    df = df.loc[ df['moteid'].between(1, 54) ]
+
+    # drop entries with invalid physical values
+    df = df.loc[
+        df['temperature'].between(10, 35) & df['humidity'].between(0, 100)
+    ]
+
+    # fix types
+    df['temperature'] = df['temperature'].astype('float32')
+    df['humidity'] = df['humidity'].astype('float32')
+    df['light'] = df['light'].astype('float32')
+    df['voltage'] = df['voltage'].astype('float32')
+    df['moteid'] = df['moteid'].astype('int').astype('category')
+
+
+    # convert date-time types
+    df['event_time'] = pd.to_datetime(df["event_time"], format='mixed', errors='coerce')
+    df['ingested_at'] = pd.to_datetime(df["ingested_at"], format='mixed', errors='coerce')
 
     print(df)
 
-    # vycistite ho
+    print(df.info())
+
     
     # ulozit do parquet
 

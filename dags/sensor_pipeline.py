@@ -1,3 +1,4 @@
+from datetime import timedelta
 from io import BytesIO
 from logging import getLogger
 
@@ -15,17 +16,29 @@ sensors_clean = Asset("sensors_clean")
 def get_now():
     context = get_current_context()
     logical_date = context["logical_date"]
-    print("*" * 40)
-    print(logical_date)
-    print("*" * 40)
     return logical_date.subtract(hours=1)
 
 
-@task(task_display_name="Extract Data")
+def on_failure(ti):
+    print(ti)
+    print('something went wrong')
+
+@task(
+    task_display_name="Extract Data",
+    # retries=3,
+    # retry_delay=timedelta(seconds=10),
+    # retry_exponential_backoff=2.0,
+    execution_timeout=timedelta(seconds=10),
+    on_failure_callback=on_failure
+)
 def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
     """
+    # tu sa to zrube
+    # import time
+    # time.sleep(30)
+
     now = get_now()
     prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
 

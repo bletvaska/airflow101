@@ -1,4 +1,3 @@
-import json
 from io import BytesIO
 from logging import getLogger
 from pprint import pprint
@@ -12,19 +11,20 @@ from helpers import get_storage
 logger = getLogger(__name__)
 
 
+def get_now():
+    context = get_current_context()
+    logical_date = context["logical_date"]
+    return logical_date.subtract(hours=1)
+
+
 @task(task_display_name="Extract Data")
 def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
     """
-    context = get_current_context()
-    logical_date = context['logical_date']
-    
-    logger.warning(context)
-    pprint(context)
-
-    now = pendulum.now("UTC").subtract(hours=1)
+    now = get_now()
     prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
+    print(prefix)
 
     # create S3 connection hook
     storage = get_storage()
@@ -110,8 +110,9 @@ def publish_data(key: str):
     # df = pd.read_parquet(BytesIO(body))
 
     # prepare target key (destination)
-    now = pendulum.now("UTC").subtract(hours=1)
-    target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
+    _, date_part, hour_part, _ = key.split('/')
+    target_key = f'clean/{date_part}/{hour_part}.parquet'
+    # target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
 
     # upload
     # buffer = BytesIO()

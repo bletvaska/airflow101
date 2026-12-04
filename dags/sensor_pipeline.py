@@ -3,19 +3,21 @@ from logging import getLogger
 
 import pandas as pd
 import pendulum
-from airflow.sdk import dag, get_current_context, task
+from airflow.sdk import Asset, dag, get_current_context, task
+from airflow.sdk.exceptions import AirflowFailException
 from constants import MY_BUCKET, SENSORS_BUCKET
 from helpers import get_storage
 
 logger = getLogger(__name__)
+sensors_clean = Asset("sensors_clean")
 
 
 def get_now():
     context = get_current_context()
     logical_date = context["logical_date"]
-    print('*' * 40)
+    print("*" * 40)
     print(logical_date)
-    print('*' * 40)
+    print("*" * 40)
     return logical_date.subtract(hours=1)
 
 
@@ -36,9 +38,16 @@ def extract_data() -> str:
     for obj in sensors.objects.filter(Prefix=prefix):
         body = obj.get()["Body"]
         df = pd.read_csv(body)
+
+        # if file is empty (dataframe), then fail
+        if df.empty:
+            raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{obj.key}')
+
         batches.append(df)
 
     # merging/contatenation of all batches to one dataframe
+    if len(batches) == 0:
+        raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{prefix}')
     df = pd.concat(batches)
 
     # upload concatenated batch file
@@ -99,7 +108,7 @@ def clean_data(key: str):
     return key
 
 
-@task(task_display_name="Publish Data")
+@task(task_display_name="Publish Data", outlets=[sensors_clean])
 def publish_data(key: str):
     # get ready
     storage = get_storage()
@@ -111,8 +120,8 @@ def publish_data(key: str):
     # df = pd.read_parquet(BytesIO(body))
 
     # prepare target key (destination)
-    _, date, hour, _ = key.split('/')
-    target_key = f'clean/{date}/{hour}.parquet'
+    _, date, hour, _ = key.split("/")
+    target_key = f"clean/{date}/{hour}.parquet"
     # now = get_now()
     # target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
 
@@ -127,7 +136,7 @@ def publish_data(key: str):
 
 
 @dag(
-    "sensor_pipeline",
+    "sensor_pipeline_2",
     dag_display_name="Sensor Pipeline",
     description="Cleans sensor data every hour.",
     schedule="@hourly",  # 0 * * * *
@@ -144,7 +153,7 @@ def main():
 
 if __name__ == "__main__":
     main().test(
-        logical_date=pendulum.parse("2026-12-01T12:00:00Z")
+        logical_date=pendulum.parse("2026-12-09T12:00:00Z")
         # logical_date=pendulum.datetime(2026, 12, 1, 12, 0, 0, tz='UTC')
     )
 else:

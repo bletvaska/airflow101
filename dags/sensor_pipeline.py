@@ -1,10 +1,15 @@
+import json
 from io import BytesIO
+from logging import getLogger
+from pprint import pprint
 
 import pandas as pd
 import pendulum
-from airflow.sdk import dag, task
+from airflow.sdk import dag, get_current_context, task
 from constants import MY_BUCKET, SENSORS_BUCKET
 from helpers import get_storage
+
+logger = getLogger(__name__)
 
 
 @task(task_display_name="Extract Data")
@@ -12,6 +17,12 @@ def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
     """
+    context = get_current_context()
+    logical_date = context['logical_date']
+    
+    logger.warning(context)
+    pprint(context)
+
     now = pendulum.now("UTC").subtract(hours=1)
     prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
 
@@ -53,34 +64,33 @@ def clean_data(key: str):
     # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
     obj = bucket.Object(key)
     body = obj.get()["Body"]
-    df = pd.read_csv(body, compression='gzip')
+    df = pd.read_csv(body, compression="gzip")
 
     # vycistite ho
     # drop lines with missing values
-    df = df.dropna(subset=['ingested_at', 'event_time', 'moteid', 'temperature'])
+    df = df.dropna(subset=["ingested_at", "event_time", "moteid", "temperature"])
 
     # drop entries with moteid out of range <1, 54>
-    df = df.loc[ df['moteid'].between(1, 54) ]
+    df = df.loc[df["moteid"].between(1, 54)]
 
     # drop entries with invalid physical values
-    df = df.loc[
-        df['temperature'].between(10, 35) & df['humidity'].between(0, 100)
-    ]
+    df = df.loc[df["temperature"].between(10, 35) & df["humidity"].between(0, 100)]
 
     # fix types
-    df['temperature'] = df['temperature'].astype('float32')
-    df['humidity'] = df['humidity'].astype('float32')
-    df['light'] = df['light'].astype('float32')
-    df['voltage'] = df['voltage'].astype('float32')
-    df['moteid'] = df['moteid'].astype('int').astype('category')
-
+    df["temperature"] = df["temperature"].astype("float32")
+    df["humidity"] = df["humidity"].astype("float32")
+    df["light"] = df["light"].astype("float32")
+    df["voltage"] = df["voltage"].astype("float32")
+    df["moteid"] = df["moteid"].astype("int").astype("category")
 
     # convert date-time types
-    df['event_time'] = pd.to_datetime(df["event_time"], format='mixed', errors='coerce')
-    df['ingested_at'] = pd.to_datetime(df["ingested_at"], format='mixed', errors='coerce')
+    df["event_time"] = pd.to_datetime(df["event_time"], format="mixed", errors="coerce")
+    df["ingested_at"] = pd.to_datetime(
+        df["ingested_at"], format="mixed", errors="coerce"
+    )
 
     # ulozit do parquet
-    key = key.replace("raw.csv.gz", "clean.parquet" )
+    key = key.replace("raw.csv.gz", "clean.parquet")
     buffer = BytesIO()
     df.to_parquet(buffer, index=False)
     bucket.put_object(Key=key, Body=buffer.getvalue())
@@ -101,7 +111,7 @@ def publish_data(key: str):
 
     # prepare target key (destination)
     now = pendulum.now("UTC").subtract(hours=1)
-    target_key = f'clean/{now:%Y-%m-%d}/{now:%H}.parquet'
+    target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
 
     # upload
     # buffer = BytesIO()
@@ -109,11 +119,9 @@ def publish_data(key: str):
     # bucket.put_object(Key=target_key, Body=buffer.getvalue())
 
     # upload object to MY_BUCKET/clean/YYYY-MM-DD/HH.parquet
-    copy_source = { 
-        'Bucket': MY_BUCKET,
-        'Key': key
-    }
+    copy_source = {"Bucket": MY_BUCKET, "Key": key}
     storage.meta.client.copy(copy_source, MY_BUCKET, target_key)
+
 
 @dag(
     "sensor_pipeline",

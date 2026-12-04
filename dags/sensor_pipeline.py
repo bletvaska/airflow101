@@ -1,6 +1,5 @@
 from io import BytesIO
 from logging import getLogger
-from pprint import pprint
 
 import pandas as pd
 import pendulum
@@ -14,6 +13,9 @@ logger = getLogger(__name__)
 def get_now():
     context = get_current_context()
     logical_date = context["logical_date"]
+    print('*' * 40)
+    print(logical_date)
+    print('*' * 40)
     return logical_date.subtract(hours=1)
 
 
@@ -24,7 +26,6 @@ def extract_data() -> str:
     """
     now = get_now()
     prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
-    print(prefix)
 
     # create S3 connection hook
     storage = get_storage()
@@ -110,8 +111,9 @@ def publish_data(key: str):
     # df = pd.read_parquet(BytesIO(body))
 
     # prepare target key (destination)
-    _, date_part, hour_part, _ = key.split('/')
-    target_key = f'clean/{date_part}/{hour_part}.parquet'
+    _, date, hour, _ = key.split('/')
+    target_key = f'clean/{date}/{hour}.parquet'
+    # now = get_now()
     # target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
 
     # upload
@@ -131,7 +133,7 @@ def publish_data(key: str):
     schedule="@hourly",  # 0 * * * *
     start_date=pendulum.datetime(2026, 12, 1),
     tags=["sensors", "monitoring", "training", "dt"],
-    catchup=False,
+    catchup=True,
     max_active_runs=1,
 )
 def main():
@@ -141,6 +143,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main().test()
+    main().test(
+        logical_date=pendulum.parse("2026-12-01T12:00:00Z")
+        # logical_date=pendulum.datetime(2026, 12, 1, 12, 0, 0, tz='UTC')
+    )
 else:
     main()

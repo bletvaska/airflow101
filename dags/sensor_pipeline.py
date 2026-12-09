@@ -19,6 +19,12 @@ DEFAULT_ARGS = {
     "execution_timeout": timedelta(minutes=5),
 }
 
+def report_failure(context: dict):
+    ti = context['ti']
+    logger.error(f'FAILED {ti.dag_id}.{ti.task_id} for {context["logical_date"]}')
+    logger.error(f'Reason: {context['exception']}')
+    logger.error(f'Log: {ti.log_url}')
+
 
 def get_now():
     context = get_current_context()
@@ -26,23 +32,14 @@ def get_now():
     return logical_date.subtract(hours=1)
 
 
-def on_failure(ti):
-    print(ti)
-    print("something went wrong")
-
-
 @task(
     task_display_name="Extract Data",
-    # on_failure_callback=on_failure
+    on_failure_callback=report_failure
 )
 def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
     """
-    # tu sa to zrube
-    # import time
-    # time.sleep(30)
-
     now = get_now()
     prefix = f"raw/ingest_date={now:%Y-%m-%d}/ingest_hour={now:%H}/"
 
@@ -178,7 +175,7 @@ def main():
 
 if __name__ == "__main__":
     main().test(
-        logical_date=pendulum.parse("2026-12-09T12:00:00Z")
+        logical_date=pendulum.parse("2027-12-09T12:00:00Z")
         # logical_date=pendulum.datetime(2026, 12, 1, 12, 0, 0, tz='UTC')
     )
 else:

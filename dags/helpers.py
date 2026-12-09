@@ -1,6 +1,11 @@
+from logging import getLogger
+
 import boto3
-from airflow.sdk import BaseHook
+from airflow.sdk import BaseHook, Variable
+from apprise import Apprise
 from constants import RUSTFS_CONN_ID
+
+logger = getLogger(__name__)
 
 
 def get_storage():
@@ -12,3 +17,15 @@ def get_storage():
         aws_secret_access_key=conn.password,
     )
     return storage
+
+
+def send_notification(title: str, body: str):
+    url = Variable.get("notification_url", default=None)
+    if url is None:
+        logger.warning("Variable notification_url is not set. Notification not sent.")
+        return
+
+    # send notification
+    apprise = Apprise()
+    apprise.add(url)
+    apprise.notify(title=title, body=body)

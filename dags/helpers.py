@@ -30,15 +30,17 @@ def send_notification(title: str, body: str):
     apprise = Apprise()
     apprise.add(url)
     if not apprise.notify(title=title, body=body):
-        logger.warning(f'Notificiation to {url} could not be sent.')
+        logger.warning(f"Notificiation to {url} could not be sent.")
 
 
-def report_deadline(context: str):
-    dag_run = context['dag_run']
+def report_deadline(context: dict):
     from pprint import pprint
+
+    dag_run = context["dag_run"]
     pprint(dag_run)
+    pprint(context["deadline"])
 
     send_notification(
-        title=f'{dag_run["dag_id"]}: run missed its deadline',
-        body=f'Run: {dag_run["logical_date"]}\nDeadline: {context["deadline"]["deadline_time"]}\nThe run is still going, check it in Airflow.'
+        title=f"{dag_run['dag_id']}: run missed its deadline",
+        body=f"Run: {dag_run['logical_date']}\nDeadline: {context['deadline']['deadline_time']}\nThe run is still going, check it in Airflow.",
     )

@@ -28,4 +28,5 @@ def send_notification(title: str, body: str):
     # send notification
     apprise = Apprise()
     apprise.add(url)
-    apprise.notify(title=title, body=body)
+    if not apprise.notify(title=title, body=body):
+        logger.warning(f'Notificiation to {url} could not be sent.')

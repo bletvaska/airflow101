@@ -7,7 +7,7 @@ import pendulum
 from airflow.sdk import Asset, dag, get_current_context, task
 from airflow.sdk.exceptions import AirflowFailException
 from constants import MY_BUCKET, SENSORS_BUCKET
-from helpers import get_storage
+from helpers import get_storage, send_notification
 
 logger = getLogger(__name__)
 sensors_clean = Asset("sensors_clean")
@@ -22,8 +22,13 @@ DEFAULT_ARGS = {
 def report_failure(context: dict):
     ti = context['ti']
     logger.error(f'FAILED {ti.dag_id}.{ti.task_id} for {context["logical_date"]}')
-    logger.error(f'Reason: {context['exception']}')
+    logger.error(f'Reason: {context["exception"]}')
     logger.error(f'Log: {ti.log_url}')
+
+    send_notification(
+        title=f'FAILED {ti.dag_id}.{ti.task_id} for {context["logical_date"]}',
+        body=f'Reason: {context["exception"]}\nLog: {ti.log_url}'
+    )
 
 
 def get_now():

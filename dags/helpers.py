@@ -20,6 +20,7 @@ def get_storage():
 
 
 def send_notification(title: str, body: str):
+    # get receiver's url
     url = Variable.get("notification_url", default=None)
     if url is None:
         logger.warning("Variable notification_url is not set. Notification not sent.")
@@ -30,3 +31,14 @@ def send_notification(title: str, body: str):
     apprise.add(url)
     if not apprise.notify(title=title, body=body):
         logger.warning(f'Notificiation to {url} could not be sent.')
+
+
+def report_deadline(context: str):
+    dag_run = context['dag_run']
+    from pprint import pprint
+    pprint(dag_run)
+
+    send_notification(
+        title=f'{dag_run["dag_id"]}: run missed its deadline',
+        body=f'Run: {dag_run["logical_date"]}\nDeadline: {context["deadline"]["deadline_time"]}\nThe run is still going, check it in Airflow.'
+    )

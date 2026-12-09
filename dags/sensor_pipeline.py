@@ -12,6 +12,13 @@ from helpers import get_storage
 logger = getLogger(__name__)
 sensors_clean = Asset("sensors_clean")
 
+DEFAULT_ARGS = {
+    "retries": 2,
+    "retry_delay": timedelta(minutes=1),
+    "retry_exponential_backoff": 2.0,
+    "execution_timeout": timedelta(minutes=5),
+}
+
 
 def get_now():
     context = get_current_context()
@@ -21,15 +28,12 @@ def get_now():
 
 def on_failure(ti):
     print(ti)
-    print('something went wrong')
+    print("something went wrong")
+
 
 @task(
     task_display_name="Extract Data",
-    # retries=3,
-    # retry_delay=timedelta(seconds=10),
-    # retry_exponential_backoff=2.0,
-    execution_timeout=timedelta(seconds=10),
-    on_failure_callback=on_failure
+    # on_failure_callback=on_failure
 )
 def extract_data() -> str:
     """
@@ -54,15 +58,14 @@ def extract_data() -> str:
 
         # if file is empty (dataframe), then fail
         if batch.empty:
-            # raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{obj.key}')
-            logger.warning(f'Empty batch {obj.key}. Skipping.')
+            logger.warning(f"Empty batch {SENSORS_BUCKET}/{obj.key}. Skipping.")
             continue
 
         batches.append(batch)
 
     # merging/contatenation of all batches to one dataframe
     if len(batches) == 0:
-        raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{prefix}')
+        raise AirflowFailException(f"No data in {SENSORS_BUCKET}/{prefix}")
     df = pd.concat(batches)
 
     # upload concatenated batch file
@@ -77,7 +80,10 @@ def extract_data() -> str:
     return key
 
 
-@task(task_display_name="Clean Data")
+@task(
+    task_display_name="Clean Data",
+    retries=0,
+)
 def clean_data(key: str):
     """
     Cleans the data the same way as in the notebook sensor.data.ipynb
@@ -123,7 +129,10 @@ def clean_data(key: str):
     return key
 
 
-@task(task_display_name="Publish Data", outlets=[sensors_clean])
+@task(
+    task_display_name="Publish Data",
+    outlets=[sensors_clean],
+)
 def publish_data(key: str):
     # get ready
     storage = get_storage()
@@ -159,6 +168,7 @@ def publish_data(key: str):
     tags=["sensors", "monitoring", "training", "dt"],
     catchup=True,
     max_active_runs=1,
+    default_args=DEFAULT_ARGS,
 )
 def main():
     raw = extract_data()

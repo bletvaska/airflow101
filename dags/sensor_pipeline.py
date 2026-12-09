@@ -4,10 +4,18 @@ from logging import getLogger
 
 import pandas as pd
 import pendulum
-from airflow.sdk import Asset, dag, get_current_context, task
+from airflow.sdk import (
+    Asset,
+    DeadlineAlert,
+    DeadlineReference,
+    SyncCallback,
+    dag,
+    get_current_context,
+    task,
+)
 from airflow.sdk.exceptions import AirflowFailException
 from constants import MY_BUCKET, SENSORS_BUCKET
-from helpers import get_storage, send_notification
+from helpers import get_storage, report_deadline, send_notification
 
 logger = getLogger(__name__)
 sensors_clean = Asset("sensors_clean")
@@ -171,6 +179,11 @@ def publish_data(key: str):
     catchup=True,
     max_active_runs=1,
     default_args=DEFAULT_ARGS,
+    deadline=DeadlineAlert(
+        reference=DeadlineReference.DAGRUN_LOGICAL_DATE,
+        interval=timedelta(seconds=5),
+        callback=SyncCallback(report_deadline)
+    )
 )
 def main():
     raw = extract_data()

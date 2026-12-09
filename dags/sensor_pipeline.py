@@ -78,6 +78,14 @@ def extract_data() -> str:
         raise AirflowFailException(f"No data in {SENSORS_BUCKET}/{prefix}")
     df = pd.concat(batches)
 
+    # log range of event_times
+    times = pd.to_datetime(df['event_time'], format='mixed', errors='coerce')
+    logger.info(f'event_time from {times.min()} to {times.max()}')
+
+    # if number of batches is less than 60, then warning
+    if len(batches) < 60:
+        logger.warning(f'Only {len(batches)} of 60 batches, some are missing.')
+
     # upload concatenated batch file
     key = f"staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz"
     bucket = storage.Bucket(MY_BUCKET)
@@ -86,6 +94,9 @@ def extract_data() -> str:
     buffer = BytesIO()
     df.to_csv(buffer, index=False, compression="gzip", date_format="%Y-%m-%dT%H:%M:%SZ")
     bucket.put_object(Key=key, Body=buffer.getvalue())
+
+    # final log
+    logger.info(f"{len(batches)} batches, {len(df)} rows -> {MY_BUCKET}/{key}")
 
     return key
 
@@ -106,6 +117,7 @@ def clean_data(key: str):
     obj = bucket.Object(key)
     body = obj.get()["Body"]
     df = pd.read_csv(body, compression="gzip")
+    rows = len(df)
 
     # vycistite ho
     # drop lines with missing values
@@ -136,6 +148,16 @@ def clean_data(key: str):
     df.to_parquet(buffer, index=False)
     bucket.put_object(Key=key, Body=buffer.getvalue())
 
+    # log status
+    removed = rows - len(df)
+    share = removed / rows
+    logger.info(f'{rows} rows -> {len(df)} rows, removed {removed} ({share:.1%})')
+    logger.info(f'{df["moteid"].nunique()} sensors in the clean data')
+
+    # too many removed rows?
+    if share > 0.2:
+        logger.warning(f'Remove {share:.1%} of rows, more than 20%')
+
     return key
 
 
@@ -155,7 +177,7 @@ def publish_data(key: str):
 
     # prepare target key (destination)
     _, date, hour, _ = key.split("/")
-    target_key = f"clean/{date}/{hour}.parquet"
+    target = f"clean/{date}/{hour}.parquet"
     # now = get_now()
     # target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
 
@@ -166,7 +188,11 @@ def publish_data(key: str):
 
     # upload object to MY_BUCKET/clean/YYYY-MM-DD/HH.parquet
     copy_source = {"Bucket": MY_BUCKET, "Key": key}
-    storage.meta.client.copy(copy_source, MY_BUCKET, target_key)
+    storage.meta.client.copy(copy_source, MY_BUCKET, target)
+
+    # log status
+    published = storage.Object(MY_BUCKET, target)
+    logger.info(f'Published {MY_BUCKET}/{target}, {published.content_length / 1024:.1f} KiB')
 
 
 @dag(

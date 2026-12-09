@@ -50,13 +50,15 @@ def extract_data() -> str:
     batches = []
     for obj in sensors.objects.filter(Prefix=prefix):
         body = obj.get()["Body"]
-        df = pd.read_csv(body)
+        batch = pd.read_csv(body)
 
         # if file is empty (dataframe), then fail
-        if df.empty:
-            raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{obj.key}')
+        if batch.empty:
+            # raise AirflowFailException(f'No data in {SENSORS_BUCKET}/{obj.key}')
+            logger.warning(f'Empty batch {obj.key}. Skipping.')
+            continue
 
-        batches.append(df)
+        batches.append(batch)
 
     # merging/contatenation of all batches to one dataframe
     if len(batches) == 0:

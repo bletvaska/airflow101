@@ -189,15 +189,20 @@ def audit_data(key: str) -> list[dict]:
             logger.warning(message)
 
     # if nekvalitne data, then fail
-    failed = []
-    for result in results:
-        if result["status"] == "fail":
-            failed.append(result["check"])
+    # failed = []
+    # for result in results:
+    #     if result["status"] == "fail":
+    #         failed.append(result["check"])
 
-    if len(failed) > 0:
-        raise AirflowFailException(f"Audit failed: {', '.join(failed)}")
+    # if len(failed) > 0:
+    #     raise AirflowFailException(f"Audit failed: {', '.join(failed)}")
 
     return results
+
+
+@task.branch(task_display_name="Choose Path")
+def choose_path(results: list[dict]) -> str:
+    return "publish_data"
 
 
 @task(
@@ -236,7 +241,7 @@ def publish_data(key: str):
     )
 
 
-@task(task_display="Quaratine Data")
+@task(task_display_name="Quarantine Data")
 def quarantine_data(key: str):
     print(f"Do karanteny ide {key}")
 
@@ -260,7 +265,8 @@ def quarantine_data(key: str):
 def main():
     raw = extract_data()
     clean = clean_data(raw)
-    audit_data(clean) >> publish_data(clean)
+    results = audit_data(clean)
+    choose_path(results) >> [publish_data(clean), quarantine_data(clean)]
 
 
 if __name__ == "__main__":

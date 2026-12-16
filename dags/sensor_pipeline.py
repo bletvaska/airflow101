@@ -16,7 +16,14 @@ from airflow.sdk import (
 from airflow.sdk.exceptions import AirflowFailException
 from checks import run_contracts
 from constants import MY_BUCKET, SENSORS_BUCKET
-from helpers import get_storage, report_deadline, send_notification
+from helpers import (
+    get_storage,
+    read_csv,
+    read_parquet,
+    report_deadline,
+    send_notification,
+    write_parquet,
+)
 
 logger = getLogger(__name__)
 sensors_clean = Asset("sensors_clean")
@@ -114,9 +121,10 @@ def clean_data(key: str):
     bucket = storage.Bucket(MY_BUCKET)
 
     # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
-    obj = bucket.Object(key)
-    body = obj.get()["Body"]
-    df = pd.read_csv(body, compression="gzip")
+    # obj = bucket.Object(key)
+    # body = obj.get()["Body"]
+    # df = pd.read_csv(body, compression="gzip")
+    df = read_csv(MY_BUCKET, key, "gzip")
     rows = len(df)
 
     # vycistite ho
@@ -144,9 +152,7 @@ def clean_data(key: str):
 
     # ulozit do parquet
     key = key.replace("raw.csv.gz", "clean.parquet")
-    buffer = BytesIO()
-    df.to_parquet(buffer, index=False)
-    bucket.put_object(Key=key, Body=buffer.getvalue())
+    write_parquet(MY_BUCKET, key, df)
 
     # log status
     removed = rows - len(df)
@@ -163,16 +169,12 @@ def clean_data(key: str):
 
 @task(task_display_name="Audit Data")
 def audit_data(key: str) -> list[dict]:
-    bucket = get_storage().Bucket(MY_BUCKET)
-    raw_key = key.replace("clean.parquet", "raw.csv.gz")
-
     # read raw.csv.gz
-    body = bucket.Object(raw_key).get()["Body"].read()
-    raw = pd.read_csv(BytesIO(body), compression="gzip")
+    raw_key = key.replace("clean.parquet", "raw.csv.gz")
+    raw = read_csv(MY_BUCKET, raw_key, "gzip")
 
     # read clean.parquet
-    body = bucket.Object(key).get()["Body"].read()
-    clean = pd.read_parquet(BytesIO(body))
+    clean = read_parquet(MY_BUCKET, key)
 
     # verify dataframe with contract
     # soda contract verify --data-source ds.yaml --contract raw.yaml
@@ -215,23 +217,10 @@ def choose_path(results: list[dict]) -> str:
 def publish_data(key: str):
     # get ready
     storage = get_storage()
-    # bucket = storage.Bucket(MY_BUCKET)
-
-    # download parque file
-    # obj = bucket.Object(key)
-    # body = obj.get()["Body"].read()
-    # df = pd.read_parquet(BytesIO(body))
 
     # prepare target key (destination)
     _, date, hour, _ = key.split("/")
     target = f"clean/{date}/{hour}.parquet"
-    # now = get_now()
-    # target_key = f"clean/{now:%Y-%m-%d}/{now:%H}.parquet"
-
-    # upload
-    # buffer = BytesIO()
-    # df.to_parquet(buffer, index=False)
-    # bucket.put_object(Key=target_key, Body=buffer.getvalue())
 
     # upload object to MY_BUCKET/clean/YYYY-MM-DD/HH.parquet
     copy_source = {"Bucket": MY_BUCKET, "Key": key}
@@ -246,7 +235,6 @@ def publish_data(key: str):
 
 @task(task_display_name="Quarantine Data")
 def quarantine_data(key: str):
-    # bucket = get_storage().Bucket(MY_BUCKET)
     raw_key = key.replace("clean.parquet", "raw.csv.gz")
 
     # prepare target key/path

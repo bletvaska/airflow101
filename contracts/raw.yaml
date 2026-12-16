@@ -4,6 +4,10 @@ checks:
   - schema:
       name: schema
       allow_extra_columns: false
+  - row_count:
+      name: row_count
+      threshold:
+        must_be_greater_than_or_equal: 1000
 
 columns:
   - name: batch_id
@@ -13,5 +17,8 @@ columns:
   - name: temperature
     data_type: double
   - name: humidity
+    data_type: double
   - name: light
+    data_type: double
   - name: voltage
+    data_type: double

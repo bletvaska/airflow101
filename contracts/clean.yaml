@@ -17,4 +17,13 @@ checks:
       threshold:
         must_be_greater_than_or_equal: 50
         level: warn
+
+  - metric:
+      name: removed_share
+      qualifier: removed
+      query: |
+        SELECT 1 - (SELECT COUNT(*) FROM clean) / (SELECT COUNT(*) FROM raw)
+      threshold:
+        must_be_less_than_or_equal: 0.2
+        level: warn
         

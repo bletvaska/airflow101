@@ -245,7 +245,18 @@ def publish_data(key: str):
 
 @task(task_display_name="Quarantine Data")
 def quarantine_data(key: str):
-    print(f"Do karanteny ide {key}")
+    # bucket = get_storage().Bucket(MY_BUCKET)
+    raw_key = key.replace("clean.parquet", "raw.csv.gz")
+
+    # prepare target key/path
+    _, date, hour, _ = raw_key.split("/")
+    target = f'quarantine/{date}/{hour}.csv.gz'
+    
+    # upload object to MY_BUCKET/quarantine/YYYY-MM-DD/HH.csv.gz
+    copy_source = {"Bucket": MY_BUCKET, "Key": raw_key}
+    get_storage().meta.client.copy(copy_source, MY_BUCKET, target)
+
+    raise AirflowFailException(f'Data failed the audit, moved to {target}.')
 
 
 @dag(

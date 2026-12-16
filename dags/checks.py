@@ -2,6 +2,7 @@
 Data quality checks with Soda. The results are returned as dictionaries:
 {"check": name, "value": measured value, "threshold": threshold, "status": "pass" / "warn" / "fail"}
 """
+
 from pathlib import Path
 
 import duckdb
@@ -16,8 +17,13 @@ STATUS = {"PASSED": "pass", "WARN": "warn", "FAILED": "fail"}
 def to_result(check_result) -> dict:
     """Converts the result of one Soda check to our dictionary"""
     t = check_result.check.threshold
-    limits = [t.must_be, t.must_be_greater_than, t.must_be_greater_than_or_equal,
-              t.must_be_less_than, t.must_be_less_than_or_equal]
+    limits = [
+        t.must_be,
+        t.must_be_greater_than,
+        t.must_be_greater_than_or_equal,
+        t.must_be_less_than,
+        t.must_be_less_than_or_equal,
+    ]
     value = check_result.threshold_value
     return {
         "check": check_result.check.name,
@@ -41,7 +47,9 @@ def run_contracts(tables: dict[str, pd.DataFrame], contracts: list[str]) -> list
             contract_file_path=str(CONTRACTS / contract),
         )
         if verification.has_errors:
-            raise ValueError(f"Contract {contract} could not be verified:\n{verification.get_errors_str()}")
+            raise ValueError(
+                f"Contract {contract} could not be verified:\n{verification.get_errors_str()}"
+            )
         for check_result in verification.contract_verification_results[0].check_results:
             results.append(to_result(check_result))
     return results

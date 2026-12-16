@@ -14,6 +14,7 @@ from airflow.sdk import (
     task,
 )
 from airflow.sdk.exceptions import AirflowFailException
+from checks import run_contracts
 from constants import MY_BUCKET, SENSORS_BUCKET
 from helpers import get_storage, report_deadline, send_notification
 
@@ -159,6 +160,21 @@ def clean_data(key: str):
     return key
 
 
+@task(task_display_name="Audit Data")
+def audit_data(key: str) -> list[dict]:
+    bucket = get_storage().Bucket(MY_BUCKET)
+    raw_key = key.replace('clean.parquet', 'raw.csv.gz')
+
+    # read raw.csv.gz
+    body = bucket.Object(raw_key).get()['Body'].read()
+    raw = pd.read_csv(BytesIO(body), compression='gzip')
+    print(raw)
+
+    print(raw_key)
+
+    # run_contracts()
+
+
 @task(
     task_display_name="Publish Data",
     outlets=[sensors_clean],
@@ -214,7 +230,7 @@ def publish_data(key: str):
 def main():
     raw = extract_data()
     clean = clean_data(raw)
-    publish_data(clean)
+    audit_data(clean) >> publish_data(clean)
 
 
 if __name__ == "__main__":

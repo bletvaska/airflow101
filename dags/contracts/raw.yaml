@@ -7,7 +7,7 @@ checks:
   - row_count:
       name: row_count
       threshold:
-        must_be_greater_than_or_equal: 1000
+        must_be_greater_than_or_equal: 3500
 
 columns:
   - name: batch_id

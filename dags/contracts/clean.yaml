@@ -23,7 +23,6 @@ checks:
       qualifier: removed
       query: |
         SELECT 1 - (SELECT COUNT(*) FROM clean) / (SELECT COUNT(*) FROM raw)
-        # SELECT 1 - (SELECT COUNT(*) FROM read_csv_auto('clean.csv')) / (SELECT COUNT(*) FROM read_csv_auto('raw.csv'))
       threshold:
         must_be_less_than_or_equal: 0.2
         level: warn

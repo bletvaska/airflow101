@@ -168,11 +168,15 @@ def audit_data(key: str) -> list[dict]:
     # read raw.csv.gz
     body = bucket.Object(raw_key).get()['Body'].read()
     raw = pd.read_csv(BytesIO(body), compression='gzip')
-    print(raw)
 
-    print(raw_key)
-
-    # run_contracts()
+    # verify dataframe with contract
+    # soda contract verify --data-source ds.yaml --contract raw.yaml
+    results = run_contracts({"raw": raw}, ['raw.yaml'])
+    
+    # log results
+    for result in results:
+        message = f"{result['check']}: {result['value']} (threshold {result['threshold']}) {result['status']}"
+        logger.info(message)
 
 
 @task(

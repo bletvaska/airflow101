@@ -203,7 +203,7 @@ def choose_path(results: list[dict]) -> str:
     # if at least one failed, then quarantine
     if len(failed) > 0:
         logger.warning(f"Audit failed: {', '.join(failed)}")
-        return 'quarantine_data'
+        return "quarantine_data"
 
     return "publish_data"
 
@@ -251,13 +251,18 @@ def quarantine_data(key: str):
 
     # prepare target key/path
     _, date, hour, _ = raw_key.split("/")
-    target = f'quarantine/{date}/{hour}.csv.gz'
-    
+    target = f"quarantine/{date}/{hour}.csv.gz"
+
     # upload object to MY_BUCKET/quarantine/YYYY-MM-DD/HH.csv.gz
     copy_source = {"Bucket": MY_BUCKET, "Key": raw_key}
     get_storage().meta.client.copy(copy_source, MY_BUCKET, target)
 
-    raise AirflowFailException(f'Data failed the audit, moved to {target}.')
+    raise AirflowFailException(f"Data failed the audit, moved to {target}.")
+
+
+@task(task_display_name="Store Results")
+def store_results(results: list[dict]):
+    pass
 
 
 @dag(
@@ -281,6 +286,7 @@ def main():
     clean = clean_data(raw)
     results = audit_data(clean)
     choose_path(results) >> [publish_data(clean), quarantine_data(clean)]
+    store_results(results)
 
 
 if __name__ == "__main__":

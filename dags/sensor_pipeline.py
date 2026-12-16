@@ -163,20 +163,34 @@ def clean_data(key: str):
 @task(task_display_name="Audit Data")
 def audit_data(key: str) -> list[dict]:
     bucket = get_storage().Bucket(MY_BUCKET)
-    raw_key = key.replace('clean.parquet', 'raw.csv.gz')
+    raw_key = key.replace("clean.parquet", "raw.csv.gz")
 
     # read raw.csv.gz
-    body = bucket.Object(raw_key).get()['Body'].read()
-    raw = pd.read_csv(BytesIO(body), compression='gzip')
+    body = bucket.Object(raw_key).get()["Body"].read()
+    raw = pd.read_csv(BytesIO(body), compression="gzip")
 
     # verify dataframe with contract
     # soda contract verify --data-source ds.yaml --contract raw.yaml
-    results = run_contracts({"raw": raw}, ['raw.yaml'])
-    
+    results = run_contracts({"raw": raw}, ["raw.yaml"])
+
     # log results
     for result in results:
         message = f"{result['check']}: {result['value']} (threshold {result['threshold']}) {result['status']}"
-        logger.info(message)
+        if result['status'] == 'pass':
+            logger.info(message)
+        else:
+            logger.warning(message)
+
+    # if nekvalitne data, then fail
+    failed = []
+    for result in results:
+        if result['status'] == 'fail':
+            failed.append(result)
+    
+    if len(failed) > 0:
+        raise AirflowFailException(f'Audit failed: ')
+    
+    return results
 
 
 @task(

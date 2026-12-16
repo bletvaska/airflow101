@@ -188,20 +188,22 @@ def audit_data(key: str) -> list[dict]:
         else:
             logger.warning(message)
 
-    # if nekvalitne data, then fail
-    # failed = []
-    # for result in results:
-    #     if result["status"] == "fail":
-    #         failed.append(result["check"])
-
-    # if len(failed) > 0:
-    #     raise AirflowFailException(f"Audit failed: {', '.join(failed)}")
-
     return results
 
 
 @task.branch(task_display_name="Choose Path")
 def choose_path(results: list[dict]) -> str:
+    # if nekvalitne data, then fail
+    failed = []
+    for result in results:
+        if result["status"] == "fail":
+            failed.append(result["check"])
+
+    # if at least one failed, then quarantine
+    if len(failed) > 0:
+        logger.warning(f"Audit failed: {', '.join(failed)}")
+        return 'quarantine_data'
+
     return "publish_data"
 
 

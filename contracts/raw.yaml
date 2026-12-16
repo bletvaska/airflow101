@@ -1,0 +1,12 @@
+dataset: lab/main/raw
+
+columns:
+  - name: batch_id
+  - name: event_time
+  - name: ingested_at
+  - name: moteid
+  - name: temperature
+  - name: humidity
+  - name: light
+  - name: voltage
+  

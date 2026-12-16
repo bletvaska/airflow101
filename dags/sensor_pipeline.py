@@ -27,15 +27,16 @@ DEFAULT_ARGS = {
     "execution_timeout": timedelta(minutes=5),
 }
 
+
 def report_failure(context: dict):
-    ti = context['ti']
-    logger.error(f'FAILED {ti.dag_id}.{ti.task_id} for {context["logical_date"]}')
-    logger.error(f'Reason: {context["exception"]}')
-    logger.error(f'Log: {ti.log_url}')
+    ti = context["ti"]
+    logger.error(f"FAILED {ti.dag_id}.{ti.task_id} for {context['logical_date']}")
+    logger.error(f"Reason: {context['exception']}")
+    logger.error(f"Log: {ti.log_url}")
 
     send_notification(
-        title=f'FAILED {ti.dag_id}.{ti.task_id} for {context["logical_date"]}',
-        body=f'Reason: {context["exception"]}\nLog: {ti.log_url}'
+        title=f"FAILED {ti.dag_id}.{ti.task_id} for {context['logical_date']}",
+        body=f"Reason: {context['exception']}\nLog: {ti.log_url}",
     )
 
 
@@ -45,10 +46,7 @@ def get_now():
     return logical_date.subtract(hours=1)
 
 
-@task(
-    task_display_name="Extract Data",
-    on_failure_callback=report_failure
-)
+@task(task_display_name="Extract Data", on_failure_callback=report_failure)
 def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket
@@ -79,12 +77,12 @@ def extract_data() -> str:
     df = pd.concat(batches)
 
     # log range of event_times
-    times = pd.to_datetime(df['event_time'], format='mixed', errors='coerce')
-    logger.info(f'event_time from {times.min()} to {times.max()}')
+    times = pd.to_datetime(df["event_time"], format="mixed", errors="coerce")
+    logger.info(f"event_time from {times.min()} to {times.max()}")
 
     # if number of batches is less than 60, then warning
     if len(batches) < 60:
-        logger.warning(f'Only {len(batches)} of 60 batches, some are missing.')
+        logger.warning(f"Only {len(batches)} of 60 batches, some are missing.")
 
     # upload concatenated batch file
     key = f"staging/{now:%Y-%m-%d}/{now:%H}/raw.csv.gz"
@@ -151,12 +149,12 @@ def clean_data(key: str):
     # log status
     removed = rows - len(df)
     share = removed / rows
-    logger.info(f'{rows} rows -> {len(df)} rows, removed {removed} ({share:.1%})')
-    logger.info(f'{df["moteid"].nunique()} sensors in the clean data')
+    logger.info(f"{rows} rows -> {len(df)} rows, removed {removed} ({share:.1%})")
+    logger.info(f"{df['moteid'].nunique()} sensors in the clean data")
 
     # too many removed rows?
     if share > 0.2:
-        logger.warning(f'Remove {share:.1%} of rows, more than 20%')
+        logger.warning(f"Remove {share:.1%} of rows, more than 20%")
 
     return key
 
@@ -192,11 +190,13 @@ def publish_data(key: str):
 
     # log status
     published = storage.Object(MY_BUCKET, target)
-    logger.info(f'Published {MY_BUCKET}/{target}, {published.content_length / 1024:.1f} KiB')
+    logger.info(
+        f"Published {MY_BUCKET}/{target}, {published.content_length / 1024:.1f} KiB"
+    )
 
 
 @dag(
-    "sensor_pipeline_2",
+    "sensor_pipeline_3",
     dag_display_name="Sensor Pipeline",
     description="Cleans sensor data every hour.",
     schedule="@hourly",  # 0 * * * *
@@ -207,9 +207,9 @@ def publish_data(key: str):
     default_args=DEFAULT_ARGS,
     deadline=DeadlineAlert(
         reference=DeadlineReference.DAGRUN_LOGICAL_DATE,
-        interval=timedelta(seconds=5),
-        callback=SyncCallback(report_deadline)
-    )
+        interval=timedelta(seconds=30),
+        callback=SyncCallback(report_deadline),
+    ),
 )
 def main():
     raw = extract_data()

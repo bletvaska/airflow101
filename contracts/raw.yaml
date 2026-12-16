@@ -11,6 +11,7 @@ columns:
   - name: ingested_at
   - name: moteid
   - name: temperature
+    data_type: double
   - name: humidity
   - name: light
   - name: voltage

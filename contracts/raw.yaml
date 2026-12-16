@@ -1,5 +1,10 @@
 dataset: lab/main/raw
 
+checks:
+  - schema:
+      name: schema
+      allow_extra_columns: false
+
 columns:
   - name: batch_id
   - name: event_time
@@ -9,4 +14,3 @@ columns:
   - name: humidity
   - name: light
   - name: voltage
-  

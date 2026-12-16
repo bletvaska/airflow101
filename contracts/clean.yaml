@@ -1,0 +1,11 @@
+dataset: lab/main/clean
+
+columns: []
+
+checks:
+  - duplicate:
+      name: duplicate_share
+      columns: [ moteid, event_time ]
+      threshold:
+        metric: percent
+        must_be_less_than_or_equal: 1

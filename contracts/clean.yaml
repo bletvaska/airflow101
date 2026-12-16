@@ -9,3 +9,12 @@ checks:
       threshold:
         metric: percent
         must_be_less_than_or_equal: 1
+
+  - metric:
+      name: sensor_count
+      qualifier: sensors
+      expression: COUNT(DISTINCT moteid)
+      threshold:
+        must_be_greater_than_or_equal: 50
+        level: warn
+        

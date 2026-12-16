@@ -1,5 +1,4 @@
 type: duckdb
 name: lab
 connection:
-  database: raw.csv
-  
+  database: clean.csv

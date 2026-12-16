@@ -26,6 +26,7 @@ DEFAULT_ARGS = {
     "retry_delay": timedelta(minutes=1),
     "retry_exponential_backoff": 2.0,
     "execution_timeout": timedelta(minutes=5),
+    "on_failure_callback": "report_failure",
 }
 
 
@@ -47,7 +48,7 @@ def get_now():
     return logical_date.subtract(hours=1)
 
 
-@task(task_display_name="Extract Data", on_failure_callback=report_failure)
+@task(task_display_name="Extract Data")
 def extract_data() -> str:
     """
     Merges all batches from previous hour into one file in my bucket

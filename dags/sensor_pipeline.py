@@ -169,9 +169,16 @@ def audit_data(key: str) -> list[dict]:
     body = bucket.Object(raw_key).get()["Body"].read()
     raw = pd.read_csv(BytesIO(body), compression="gzip")
 
+    # read clean.parquet
+    body = bucket.Object(key).get()["Body"].read()
+    clean = pd.read_parquet(BytesIO(body))
+
     # verify dataframe with contract
     # soda contract verify --data-source ds.yaml --contract raw.yaml
-    results = run_contracts({"raw": raw}, ["raw.yaml"])
+    results = run_contracts(
+        {"raw": raw, 'clean': clean },  # co
+        ["raw.yaml", 'clean.yaml']  # cim
+    )
 
     # log results
     for result in results:

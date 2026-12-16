@@ -176,14 +176,14 @@ def audit_data(key: str) -> list[dict]:
     # verify dataframe with contract
     # soda contract verify --data-source ds.yaml --contract raw.yaml
     results = run_contracts(
-        {"raw": raw, 'clean': clean },  # co
-        ["raw.yaml", 'clean.yaml']  # cim
+        {"raw": raw, "clean": clean},  # co
+        ["raw.yaml", "clean.yaml"],  # cim
     )
 
     # log results
     for result in results:
         message = f"{result['check']}: {result['value']} (threshold {result['threshold']}) {result['status']}"
-        if result['status'] == 'pass':
+        if result["status"] == "pass":
             logger.info(message)
         else:
             logger.warning(message)
@@ -191,12 +191,12 @@ def audit_data(key: str) -> list[dict]:
     # if nekvalitne data, then fail
     failed = []
     for result in results:
-        if result['status'] == 'fail':
-            failed.append(result['check'])
-    
+        if result["status"] == "fail":
+            failed.append(result["check"])
+
     if len(failed) > 0:
-        raise AirflowFailException(f'Audit failed: {", ".join(failed)}')
-    
+        raise AirflowFailException(f"Audit failed: {', '.join(failed)}")
+
     return results
 
 
@@ -234,6 +234,11 @@ def publish_data(key: str):
     logger.info(
         f"Published {MY_BUCKET}/{target}, {published.content_length / 1024:.1f} KiB"
     )
+
+
+@task(task_display="Quaratine Data")
+def quarantine_data(key: str):
+    print(f"Do karanteny ide {key}")
 
 
 @dag(

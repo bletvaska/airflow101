@@ -45,4 +45,3 @@ def run_contracts(tables: dict[str, pd.DataFrame], contracts: list[str]) -> list
         for check_result in verification.contract_verification_results[0].check_results:
             results.append(to_result(check_result))
     return results
-    

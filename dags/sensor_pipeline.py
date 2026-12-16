@@ -185,10 +185,10 @@ def audit_data(key: str) -> list[dict]:
     failed = []
     for result in results:
         if result['status'] == 'fail':
-            failed.append(result)
+            failed.append(result['check'])
     
     if len(failed) > 0:
-        raise AirflowFailException(f'Audit failed: ')
+        raise AirflowFailException(f'Audit failed: {", ".join(failed)}')
     
     return results
 

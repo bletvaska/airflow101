@@ -1,9 +1,10 @@
 from logging import getLogger
 
 import boto3
+import psycopg
 from airflow.sdk import BaseHook, Variable
 from apprise import Apprise
-from constants import RUSTFS_CONN_ID
+from constants import POSTGRES_CONN_ID, RUSTFS_CONN_ID
 
 logger = getLogger(__name__)
 
@@ -43,4 +44,18 @@ def report_deadline(context: dict):
     send_notification(
         title=f"{dag_run['dag_id']}: run missed its deadline",
         body=f"Run: {dag_run['logical_date']}\nDeadline: {context['deadline']['deadline_time']}\nThe run is still going, check it in Airflow.",
+    )
+
+
+def get_db():
+    """
+    Returns connection to PostgreSQL
+    """
+    conn = BaseHook.get_connection(POSTGRES_CONN_ID)
+    return psycopg.connect(
+        host=conn.host,
+        port=conn.port,
+        dbname=conn.schema,
+        user=conn.login,
+        password=conn.password,
     )

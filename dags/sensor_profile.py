@@ -7,9 +7,9 @@ sensors_clean = Asset("sensors_clean")
 @task()
 def store_profile():
     context = get_current_context()
-    event = context['triggering_asset_events'][sensors_clean]
-    from pprint import pprint
-    pprint(event)
+    for event in context['triggering_asset_events'][sensors_clean]:
+        from pprint import pprint
+        pprint(event.extra)
 
 
 @dag(
@@ -19,7 +19,7 @@ def store_profile():
     schedule=[sensors_clean],
     start_date=pendulum.datetime(2026, 12, 1),
     tags=["sensors", "monitoring", "training", "dt"],
-    catchup=False,
+    catchup=True,
     max_active_runs=1,
 )
 def main():

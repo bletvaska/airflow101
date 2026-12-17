@@ -15,8 +15,9 @@ from airflow.sdk import (
 )
 from airflow.sdk.exceptions import AirflowFailException
 from checks import run_contracts
-from constants import MY_BUCKET, SENSORS_BUCKET
+from constants import DB_SCHEMA, MY_BUCKET, SENSORS_BUCKET
 from helpers import (
+    get_db,
     get_storage,
     read_csv,
     read_parquet,
@@ -250,7 +251,19 @@ def quarantine_data(key: str):
 
 @task(task_display_name="Store Results")
 def store_results(results: list[dict]):
-    pass
+    # from pprint import pprint
+    # get ready
+    context = get_current_context()
+    dag_id = context['dag'].dag_id
+    data_hour = context['logical_date'].start_of('hour')
+
+    # connect to db
+    with get_db() as db:
+        # delete existing/previous entry
+        db.execute(
+            f"DELETE FROM {DB_SCHEMA}.dq_results WHERE dag_id=%s AND data_hour=%s",
+            (dag_id, data_hour)
+        )
 
 
 @dag(
@@ -284,3 +297,22 @@ if __name__ == "__main__":
     )
 else:
     main()
+
+
+
+
+# INSERT INTO u_mirek.dq_results (
+#     dag_id,
+#     data_hour,
+#     check_name,
+#     metric_value,
+#     threshold,
+#     status
+# )VALUES (
+#     'sensor_pipeline',
+#     '2026-12-17 09:00:00+00',
+#     'row_count',
+#     3500,
+#     3000,
+#     'pass'
+# );

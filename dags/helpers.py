@@ -65,7 +65,7 @@ def read_parquet(bucket: str, key: str) -> pd.DataFrame:
     return pd.read_parquet(BytesIO(body))
 
 
-def read_csv(bucket: str, key: str, compression: str | None = 'infer') -> pd.DataFrame:
+def read_csv(bucket: str, key: str, compression: str = 'infer') -> pd.DataFrame:
     buck = get_storage().Bucket(bucket)
     obj = buck.Object(key)
     body = obj.get()["Body"].read()

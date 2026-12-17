@@ -254,15 +254,38 @@ def store_results(results: list[dict]):
     # from pprint import pprint
     # get ready
     context = get_current_context()
-    dag_id = context['dag'].dag_id
-    data_hour = context['logical_date'].start_of('hour')
+    dag_id = context["dag"].dag_id
+    data_hour = context["logical_date"].start_of("hour")
+
+    # one row for each result
+    rows = []
+    for result in results:
+        row = (
+            dag_id,
+            context["run_id"],
+            context["logical_date"],
+            data_hour,
+            result["check"],
+            result["value"],
+            result["threshold"],
+            result["status"],
+        )
+        rows.append(row)
 
     # connect to db
     with get_db() as db:
         # delete existing/previous entry
         db.execute(
             f"DELETE FROM {DB_SCHEMA}.dq_results WHERE dag_id=%s AND data_hour=%s",
-            (dag_id, data_hour)
+            (dag_id, data_hour),
+        )
+
+        # insert into db all results
+        db.cursor().executemany(
+            f"""INSERT INTO {DB_SCHEMA}.dq_results 
+            (dag_id, run_id, logical_date, data_hour, check_name, metric_value, threshold, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+            rows,
         )
 
 
@@ -297,22 +320,3 @@ if __name__ == "__main__":
     )
 else:
     main()
-
-
-
-
-# INSERT INTO u_mirek.dq_results (
-#     dag_id,
-#     data_hour,
-#     check_name,
-#     metric_value,
-#     threshold,
-#     status
-# )VALUES (
-#     'sensor_pipeline',
-#     '2026-12-17 09:00:00+00',
-#     'row_count',
-#     3500,
-#     3000,
-#     'pass'
-# );

@@ -119,7 +119,7 @@ def clean_data(key: str):
     """
     # get ready
     storage = get_storage()
-    bucket = storage.Bucket(MY_BUCKET)
+    # bucket = storage.Bucket(MY_BUCKET)
 
     # stiahnite objekt s klucom key z vasho bucket-u (raw.csv.gz)
     # obj = bucket.Object(key)
@@ -232,6 +232,19 @@ def publish_data(key: str):
     logger.info(
         f"Published {MY_BUCKET}/{target}, {published.content_length / 1024:.1f} KiB"
     )
+
+    # extra details for the asset event
+    df = read_parquet(MY_BUCKET, target)
+    context = get_current_context()
+    outlet = context['outlet_events'][sensors_clean]
+    outlet.extra = {
+        'data_hour': f'{date} {hour}:00:00',
+        'rows': len(df),
+        'sensors': df['moteid'].nunique(),
+        'path': f'{MY_BUCKET}/{target}',
+    }
+    from pprint import pprint
+    pprint(outlet)
 
 
 @task(task_display_name="Quarantine Data")

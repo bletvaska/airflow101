@@ -1,15 +1,21 @@
+import logging
+
 import pendulum
 from airflow.sdk import Asset, dag, get_current_context, task
+from helpers import read_parquet
 
 sensors_clean = Asset("sensors_clean")
+logger = logging.getLogger(__name__)
 
 
 @task()
 def store_profile():
     context = get_current_context()
-    for event in context['triggering_asset_events'][sensors_clean]:
-        from pprint import pprint
-        pprint(event.extra)
+
+    for event in context["triggering_asset_events"][sensors_clean]:
+        bucket, key = event.extra["path"].split("/", 1)
+        df = read_parquet(bucket, key)
+        print(df)
 
 
 @dag(

@@ -251,7 +251,6 @@ def quarantine_data(key: str):
 
 @task(task_display_name="Store Results")
 def store_results(results: list[dict]):
-    # from pprint import pprint
     # get ready
     context = get_current_context()
     dag_id = context["dag"].dag_id
@@ -287,6 +286,8 @@ def store_results(results: list[dict]):
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
             rows,
         )
+
+    logger.info(f'{len(rows)} results -> {DB_SCHEMA}.dq_results')
 
 
 @dag(

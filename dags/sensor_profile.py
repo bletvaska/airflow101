@@ -9,7 +9,9 @@ sensors_clean = Asset("sensors_clean")
 logger = logging.getLogger(__name__)
 
 
-@task()
+@task(
+    task_display_name="Store Profile"
+)
 def store_profile():
     context = get_current_context()
 
@@ -54,7 +56,7 @@ def store_profile():
                 rows,
             )
 
-        logger.info(f">> {data_hour:%Y-%m-%d %H}:00: {len(rows)} sensors -> {DB_SCHEMA}.batch_profile")
+        logger.info(f"{data_hour:%Y-%m-%d %H}:00: {len(rows)} sensors -> {DB_SCHEMA}.batch_profile")
 
 
 @dag(
@@ -64,7 +66,7 @@ def store_profile():
     schedule=[sensors_clean],
     start_date=pendulum.datetime(2026, 12, 1),
     tags=["sensors", "monitoring", "training", "dt"],
-    catchup=True,
+    catchup=False,
     max_active_runs=1,
 )
 def main():
